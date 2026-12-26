@@ -27,8 +27,8 @@ export const BUILDINGS = [
   { id: 'admin', type: 'admin', km: 'ទីចាត់ការ', en: 'Office building', x: -5.9, z: -8.2, w: 27, d: 11, rot: 92, front: 1, n: 1 },
   { id: 'lib', type: 'lib', km: 'អគារដំបូលក្បឿង', en: 'Tiled hall with terrace', x: -15, z: -34.6, w: 17, d: 11, rot: 90.5, front: 1, n: 1 },
   { id: 'red', type: 'shed', km: 'អគារដំបូលស័ង្កសីក្រហម', en: 'Red metal-roof building', x: -13.3, z: 11.7, w: 16.6, d: 10.4, rot: 1.5, front: 1, roof: 'redmetal', hip: true, h: 3.4 },
-  { id: 'can', type: 'shed', km: 'អាហារដ្ឋាន / សាលធំ', en: 'Large red-roof shed', x: -201.4, z: 68.6, w: 24, d: 18, rot: 87.5, front: 1, roof: 'redmetal', open: true, h: 4.2 },
-  { id: 'gr', type: 'shed', km: 'រោងស័ង្កសី', en: 'Grey metal-roof building', x: -88, z: 95, w: 47, d: 14, rot: -3.5, front: -1, roof: 'grey', h: 3.4 },
+  { id: 'can', type: 'shed', km: 'កន្លែងផ្ញើកង់-ម៉ូតូ', en: 'Bicycle and motorbike parking', x: -201.4, z: 68.6, w: 24, d: 18, rot: 87.5, front: 1, roof: 'redmetal', open: true, h: 4.2 },
+  { id: 'gr', type: 'shed', km: 'អាហារដ្ឋាន', en: 'Canteen', x: -88, z: 95, w: 47, d: 14, rot: -3.5, front: -1, roof: 'grey', h: 3.4 },
   { id: 'fut', type: 'shed', km: 'បន្ទប់ទីលានហ្វូតសាល់', en: 'Futsal clubhouse', x: -192.5, z: -26, w: 12, d: 7, rot: 1, front: -1, roof: 'blue', h: 3 },
   { id: 't1', type: 'shed', x: 2.8, z: .8, w: 6, d: 3.6, rot: 91, front: 1, roof: 'redmetal', h: 2.6 },
   { id: 't2', type: 'shed', x: 3.5, z: 12.3, w: 9.6, d: 5, rot: 91, front: 1, roof: 'redmetal', hip: true, h: 2.8 },
@@ -300,7 +300,13 @@ const T = {
   },
   shed(c, b) {
     const H = b.h, W = b.w - .9, D = b.d - .9; c.box('floor', 0, 0, 0, b.w, .2, b.d);
-    if (b.open) { for (let i = 0; i <= 5; i++) for (const s of [-1, 0, 1]) c.box('metal', -W / 2 + i * W / 5, .2, s * D / 2, .22, H - .2 + (s ? 0 : b.d * .16), .22); c.box('cream', W / 2 - 2.4, .2, 0, 4.6, H - .3, D * .9); c.box('cream', 0, .2, -D / 2 + .1, W, 1, .15); }
+    if (b.open) { for (let i = 0; i <= 5; i++) for (const s of [-1, 0, 1]) c.box('metal', -W / 2 + i * W / 5, .2, s * D / 2, .22, H - .2 + (s ? 0 : b.d * .16), .22); // parked motorbikes and bicycles, in rows
+      const bar = (k, x, y1, z1, y2, z2, t) => { const a = t / 2; for (const X of [x - a, x + a]) c.poly(k, [[X, y1 - a, z1], [X, y2 - a, z2], [X, y2 + a, z2], [X, y1 + a, z1]]), c.poly(k, [[X, y1 + a, z1], [X, y2 + a, z2], [X, y2 - a, z2], [X, y1 - a, z1]]); c.poly(k, [[x - a, y1 + a, z1], [x + a, y1 + a, z1], [x + a, y2 + a, z2], [x - a, y2 + a, z2]]); };
+      const wheel = (x, z, R) => { for (let i = 0; i < 10; i++) { const p = i / 10 * 6.2832, q = (i + 1) / 10 * 6.2832; for (const X of [x - .04, x + .04]) { const P = [[X, .2 + R + Math.sin(p) * R, z + Math.cos(p) * R], [X, .2 + R + Math.sin(q) * R, z + Math.cos(q) * R], [X, .2 + R + Math.sin(q) * R * .68, z + Math.cos(q) * R * .68], [X, .2 + R + Math.sin(p) * R * .68, z + Math.cos(p) * R * .68]]; c.poly('dark', P); c.poly('dark', [...P].reverse()); } } };
+      const cols = ['redmetal', 'blue', 'dark', 'white', 'dark']; let n = 0;
+      for (const z of [-D * .36, -D * .13, D * .13, D * .36]) for (let x = -W / 2 + 1; x < W / 2 - .8; x += .95, n++) { if (n * 7 % 11 == 3) continue; const k = cols[n * 3 % 5];
+        if (n % 4 == 1) { wheel(x, z - .52, .33); wheel(x, z + .52, .33); bar(k, x, .56, z - .52, .98, z - .2, .05); bar(k, x, .95, z - .2, 1.05, z + .38, .05); bar(k, x, .53, z + .52, 1.22, z + .34, .05); c.box('dark', x, 1.0, z - .22, .13, .06, .26); c.box('metal', x, 1.2, z + .34, .5, .04, .05); }
+        else { wheel(x, z - .6, .29); wheel(x, z + .6, .29); c.box(k, x, .55, z - .22, .26, .3, .85); c.box('dark', x, .85, z - .28, .24, .1, .75); bar(k, x, .52, z + .6, 1.14, z + .42, .16); c.box(k, x, .5, z + .3, .3, .16, .32); c.box('dark', x, 1.16, z + .42, .62, .05, .06); } } }
     else { c.box('cream', 0, .2, 0, W, H - .2, D); const n = Math.max(1, Math.floor(W / 4)); for (let i = 0; i < n; i++) { const x = -W / 2 + W / n * (i + .5); if (i == n >> 1) c.pane('door', 'f', x, .2, D / 2 + .03, 1.2, 2.2); else c.pane('win', 'f', x, 1.1, D / 2 + .03, 1.8, 1.2); c.pane('win', 'b', x, 1.1, -D / 2 - .03, 1.8, 1.2); } }
     const rh = Math.min(b.w, b.d) * (b.hip ? .24 : .17); b.hip ? c.hip(b.roof, 0, 0, b.w, b.d, H, rh) : c.gable(b.roof, 0, 0, b.w, b.d, H, rh, b.open ? null : 'cream', .45); return H + rh;
   },
@@ -357,7 +363,7 @@ export function makeGrounds(M, data) {
   hoop(-143.2, 1.4, 1); hoop(-143.2, 28.7, -1); c.box('floor', -143.1, 0, 15, 15.6, .09, 29.2); c.box('floor', -106.8, 0, 15.6, 8.6, .09, 28);
   L('white', -150.3, 1, -135.9, 1, .09, .012, .08); L('white', -150.3, 29, -135.9, 29, .09, .012, .08); L('white', -150.3, 1, -150.3, 29, .09, .012, .08); L('white', -135.9, 1, -135.9, 29, .09, .012, .08); L('white', -150.3, 15, -135.9, 15, .09, .012, .08);
   // boundary walls
-  path('gwall', [[-218.6, -122], [-217.6, -23.6]], 0, 1.7, .2); path('gwall', [[-219.2, -9], [-220.5, 104]], 0, 1.7, .2); path('gwall', [[-60, -103.5], [-4.5, -101]], 0, 1.7, .2);
+  path('gwall', [[-218.6, -122], [-216.4, -22.7]], 0, 1.7, .2); path('gwall', [[-216.8, -9.7], [-219.1, 1], [-220.5, 104]], 0, 1.7, .2); path('gwall', [[-60, -103.5], [-4.5, -101]], 0, 1.7, .2);
   // hedges beside the roads and in the central garden
   const H = P => path('hedge', P, 0, .75, .9);
   H([[-160, -17.8], [-120, -16.2], [-80, -14.6]]); H([[-158, -8.6], [-120, -7.6], [-80, -6.2]]); H([[-167, -20.5], [-164.7, -80]]); H([[-161, -21], [-158.8, -84]]); H([[-168.6, -8], [-169.6, 46]]); H([[-162, -7], [-163.4, 44]]); H([[-170.6, 55], [-172, 78]]);
