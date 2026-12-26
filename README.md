@@ -10,7 +10,7 @@
 ## What is inside
 - **Campus in 3D:** orbit, walk, tour, day / sunset / night, Khmer and English. Click a building to change its storeys, then download the GLB.
 - **3D location map:** the school between Phnom Penh (52 km by road) and Kampong Chhnang town (38 km by road), with a drive along each route.
-- **Base map:** drone image only, Esri satellite, or Google satellite. Google needs your own Map Tiles API key, which stays in your browser.
+- **Base map:** the page opens with the drone image on Esri satellite imagery. The **i** button shows the date and resolution of the images. No key is needed.
 
 ![Location map](docs/location.jpg)
 
