@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="km"><head><meta charset="utf-8">
+<title>វិទ្យាល័យ ហ៊ុន សែន កំពង់ត្រឡាច 3D</title>
+<meta name="claude:search" content="Interactive 3D model of Hun Sen Kampong Tralach High School in Cambodia, built from a drone orthophoto. Orbit the campus, walk at eye level, take a tour, see where the school lies between Phnom Penh and Kampong Chhnang town on a 3D location map, switch day, sunset and night, change the storeys of each building and download the model as GLB. Khmer and English interface. Digital twin, campus map, school 3D.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:'Moul';font-weight:400;font-display:swap;src:url(fonts/moul-latin-400-normal.woff2) format('woff2');unicode-range:U+0-FF,U+2010-2027,U+2212}
+@font-face{font-family:'Moul';font-weight:400;font-display:swap;src:url(fonts/moul-khmer-400-normal.woff2) format('woff2');unicode-range:U+1780-17FF,U+25CC,U+200B-200D}
+@font-face{font-family:'Kantumruy Pro';font-weight:400;font-display:swap;src:url(fonts/kantumruy-pro-latin-400-normal.woff2) format('woff2');unicode-range:U+0-FF,U+2010-2027,U+2212}
+@font-face{font-family:'Kantumruy Pro';font-weight:400;font-display:swap;src:url(fonts/kantumruy-pro-khmer-400-normal.woff2) format('woff2');unicode-range:U+1780-17FF,U+25CC,U+200B-200D}
+@font-face{font-family:'Kantumruy Pro';font-weight:600;font-display:swap;src:url(fonts/kantumruy-pro-latin-600-normal.woff2) format('woff2');unicode-range:U+0-FF,U+2010-2027,U+2212}
+@font-face{font-family:'Kantumruy Pro';font-weight:600;font-display:swap;src:url(fonts/kantumruy-pro-khmer-600-normal.woff2) format('woff2');unicode-range:U+1780-17FF,U+25CC,U+200B-200D}
+:root{color-scheme:light dark;--bg:light-dark(#fffffff0,#1d2630f0);--ink:light-dark(#1c2833,#eef2f5);--soft:light-dark(#5a6772,#a9b5bf);--line:light-dark(#d5dbe0,#3a4652);--red:light-dark(#a8382f,#e0786b);--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;background:#bcd3e2;color:var(--ink);font:14px/1.45 "Kantumruy Pro","Khmer OS",system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:7px;min-height:32px;padding:4px 9px;cursor:pointer;white-space:nowrap}
+button:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+button[aria-pressed=true]{background:light-dark(#a8382f,#b5483d);color:var(--on)}
+[hidden]{display:none!important}
+.panel{position:absolute;background:var(--bg);border-radius:10px;box-shadow:0 2px 12px #0003}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+</style></head><body>
+<canvas id="c" aria-label="3D model of the school"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<style>
+#top{left:10px;top:10px;padding:8px 12px;max-width:calc(100% - 130px)}
+#top h1{font:400 17px/1.7 Moul,"Khmer OS Muol Light",serif;margin:0;color:var(--red)}
+#top p{margin:0;color:var(--soft);font-size:13px}
+#lang{right:10px;top:10px;padding:3px;display:flex}
+#lang button{font-size:13px}
+@media(max-width:600px){#top h1{font-size:14px}}
+</style>
+<header id="top" class="panel"><h1>វិទ្យាល័យ ហ៊ុន សែន កំពង់ត្រឡាច</h1><p id="sub">Hun Sen Kampong Tralach High School</p></header>
+<div id="lang" class="panel" role="group" aria-label="Language"><button id="l-km" aria-pressed="true">ខ្មែរ</button><button id="l-en" aria-pressed="false">EN</button></div>
+
+<style>
+#nav{right:10px;top:58px;padding:3px;display:flex;flex-direction:column;align-items:stretch}
+#nav button{padding:4px;width:34px;height:34px;display:grid;place-items:center}
+#nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#needle{transition:transform .1s}
+</style>
+<div id="nav" class="panel" role="toolbar" aria-label="Map navigation">
+<button id="fold" aria-expanded="true"><svg viewBox="0 0 24 24"><path id="foldp" d="M6 15l6-6 6 6"/></svg></button>
+<div id="tools">
+<button id="north"><svg viewBox="0 0 24 24" id="needle"><path d="M12 3l4 9H8z" fill="#c8372c" stroke="#c8372c"/><path d="M12 21l4-9H8z"/></svg></button>
+<button id="zin"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<button id="zout"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<button id="lab" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 5h9l7 7-7 7H4z"/><circle cx="8.5" cy="12" r="1.2"/></svg></button>
+<button id="sun"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></button>
+<button id="base"><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></button>
+<button id="paper"><svg viewBox="0 0 24 24"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13"/></svg></button>
+<button id="full"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+<button id="dl" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+</div></div>
+
+<style>
+#bar{left:50%;transform:translateX(-50%);bottom:10px;padding:3px;display:flex;gap:1px;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}#bar button{flex:none;font-size:13px}
+#walk,#tour{font-weight:600}
+#info{left:10px;bottom:56px;width:250px;padding:9px 11px}
+#info h2{margin:0 26px 2px 0;font-size:14px;line-height:1.5}
+#info .x{position:absolute;right:4px;top:4px;min-height:28px;padding:2px 9px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:4px 0 0;font-size:13px}#info dt{color:var(--soft)}#info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#stor{display:flex;align-items:center;justify-content:space-between;margin-top:6px;border-top:1px solid var(--line);padding-top:6px;font-size:13px}
+#stor button{border:1px solid var(--line);width:32px;padding:0;font-size:16px}#stor b{display:inline-block;width:26px;text-align:center}
+#hint{left:50%;top:98px;transform:translateX(-50%);padding:5px 11px;font-size:13px;pointer-events:none;transition:opacity .5s;text-align:center}
+#stick{position:absolute;left:22px;bottom:70px;width:104px;height:104px;border-radius:50%;background:#ffffff59;border:2px solid #ffffffb0;touch-action:none}
+#stick i{position:absolute;left:32px;top:32px;width:36px;height:36px;border-radius:50%;background:#fffffff0;box-shadow:0 1px 5px #0005}
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#labels span{position:absolute;left:0;top:0;padding:1px 7px;border-radius:5px;background:#14202bd0;color:#fff;font-size:13px;white-space:nowrap;will-change:transform}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#bcd3e2;color:#1c2833;font-size:15px}
+</style>
+<nav id="bar" class="panel"></nav>
+<section id="info" class="panel" hidden><h2 id="i-n"></h2><button class="x" id="i-x">×</button><dl id="i-d"></dl><div id="stor"><span id="i-s"></span><span><button id="s-">−</button><b id="s-n"></b><button id="s+">+</button></span></div></section>
+<style>
+.pop{right:54px;top:58px;padding:8px 10px;width:226px;font-size:13px}.pop h2{font-size:13px;margin:0 0 4px;font-weight:600}
+.pop label{display:flex;gap:7px;align-items:center;min-height:30px;cursor:pointer}.pop input[type=radio],.pop input[type=checkbox]{accent-color:#a8382f;width:16px;height:16px;margin:0;flex:none}
+#key{width:100%;font:16px/1.3 inherit;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;margin:2px 0 5px}
+#nudge{display:flex;align-items:center;gap:3px;border-top:1px solid var(--line);margin-top:4px;padding-top:4px}#nudge span{flex:1}#nudge button{width:28px;min-height:28px;padding:0;border:1px solid var(--line)}
+#sheets a{display:flex;justify-content:space-between;gap:8px;min-height:32px;align-items:center;color:inherit;text-decoration:none;border-radius:6px;padding:0 6px}#sheets a:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}#sheets a i{color:var(--soft);font-style:normal}
+#credit{position:absolute;right:6px;bottom:52px;max-width:60%;font-size:13px;padding:0 6px;background:#ffffffc9;color:#222;border-radius:4px;text-align:right}
+#bar a{color:inherit;text-decoration:none;padding:6px 9px;border-radius:7px;font-size:13px;white-space:nowrap;flex:none}
+</style>
+<section id="bases" class="panel pop" hidden><h2 id="b-t"></h2><div id="b-o"></div><div id="keybox" hidden><input id="key" autocomplete="off" spellcheck="false"><button id="keyok" aria-pressed="true"></button></div><label><input type="checkbox" id="drone" checked><span id="b-d"></span></label><div id="nudge"><span id="b-n"></span><button id="n-l">←</button><button id="n-u">↑</button><button id="n-d">↓</button><button id="n-r">→</button></div></section>
+<section id="sheets" class="panel pop" hidden><h2 id="p-t"></h2><div id="p-o"></div></section>
+<div id="credit" hidden></div>
+<div id="hint" class="panel" hidden></div>
+<div id="stick" hidden><i></i></div>
+<div id="load"><p>កំពុងផ្ទុកគំរូ 3D…<br>Loading the 3D model…</p></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { makeLocation } from './location.js';
+import { loadSatellite, freeSatellite } from './basemap.js';
+import { BUILDINGS, PLACES, EXT, GEO, toUTM, makeMaterials, makeBuilding, makeGrounds, makeTrees, sharpGround } from './school.js';
+const $ = i => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const S = {
+  km: { over: 'ទិដ្ឋភាពរួម', gate: 'ក្លោងទ្វារ', main: 'អគារធំ', admin: 'ការិយាល័យ', garden: 'សួន', pitch: 'ទីលានបាល់', pond: 'ស្រះទឹក', walk: 'ដើរមើល', map: 'ទីតាំង', school: 'ចូលមើលសាលា', fpp: 'ពីភ្នំពេញ', fkc: 'ពីកំពង់ឆ្នាំង', dir: 'រកផ្លូវ', bt: 'ផែនទីមូលដ្ឋានជុំវិញសាលា', bo: ['គ្មាន', 'Esri ផ្កាយរណប', 'Google ផ្កាយរណប'], bd: 'រូបភាពដ្រូន', bn: 'តម្រឹម 1 m', bk: 'Google Map Tiles API key', bu: 'ប្រើ', bl: 'កំពុងផ្ទុករូបភាពផ្កាយរណប…', bf: 'មិនអាចផ្ទុករូបភាពផ្កាយរណបបានទេ', pt: 'ផែនទីក្រដាស A3 (PDF)', po: ['ទីតាំង និងផ្លូវ', 'បរិវេណសាលា'], tour: 'ទស្សនា', size: 'ទំហំដំបូល', h: 'កម្ពស់', utm: 'UTM 48N', st: 'ចំនួនជាន់', walkhint: touch ? 'អូសរង្វង់ដើម្បីដើរ អូសអេក្រង់ដើម្បីមើលជុំវិញ' : 'ចុច W A S D ដើម្បីដើរ អូសកណ្ដុរដើម្បីមើលជុំវិញ', saving: 'កំពុងបង្កើតឯកសារ GLB…', saved: 'បានរក្សាទុក', fail: 'មិនបានរក្សាទុកទេ', b: { fold: 'បត់ឧបករណ៍', north: 'បែរទៅជើង', zin: 'ពង្រីក', zout: 'បង្រួម', lab: 'ស្លាកឈ្មោះ', sun: 'ថ្ងៃ / ល្ងាច / យប់', full: 'ពេញអេក្រង់', base: 'ផែនទីមូលដ្ឋាន', paper: 'ផែនទីក្រដាស', dl: 'ទាញយក GLB', 'i-x': 'បិទ', 's-': 'បន្ថយជាន់', 's+': 'បន្ថែមជាន់' } },
+  en: { over: 'Overview', gate: 'Gate', main: 'Main block', admin: 'Office', garden: 'Garden', pitch: 'Pitch', pond: 'Pond', walk: 'Walk', map: 'Location', school: 'Enter the school', fpp: 'From Phnom Penh', fkc: 'From Kampong Chhnang', dir: 'Directions', bt: 'Base map around the school', bo: ['None', 'Esri satellite', 'Google satellite'], bd: 'Drone image', bn: 'Align by 1 m', bk: 'Google Map Tiles API key', bu: 'Use', bl: 'Loading satellite images…', bf: 'The satellite images could not be loaded', pt: 'A3 paper maps (PDF)', po: ['Location and routes', 'Campus'], tour: 'Tour', size: 'Roof size', h: 'Height', utm: 'UTM 48N', st: 'Storeys', walkhint: touch ? 'Drag the circle to walk, drag the screen to look' : 'W A S D to walk, drag to look around', saving: 'Building the GLB file…', saved: 'Saved', fail: 'Not saved', b: { fold: 'Fold tools', north: 'Face north', zin: 'Zoom in', zout: 'Zoom out', lab: 'Name labels', sun: 'Day / sunset / night', full: 'Full screen', base: 'Base map', paper: 'Paper maps', dl: 'Download GLB', 'i-x': 'Close', 's-': 'Fewer storeys', 's+': 'More storeys' } } };
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('ktl-' + k)); } catch { } }, set(k, v) { try { localStorage.setItem('ktl-' + k, JSON.stringify(v)); } catch { } } };
+let lang = store.get('lang') || 'km', mode = 'orbit', sel = null, dirty = 3, light = 0, labelsOn = true, fly = null, tour = null;
+const VIEWS = { over: [[-262, 118, 208], [-30, 0, 2]], gate: [[-243, 5.5, -12.5], [-205, 4.2, -16.6]], main: [[-33, 15, -46], [-34, 5.6, -92]], admin: [[-25.5, 4, -6.6], [-6, 3, -8.6]], garden: [[-98, 15, 14], [-56, 1, -12]], pitch: [[78, 27, 62], [135, 0, -28]], pond: [[172, 24, 92], [232, 0, -12]] };
+{ const n = store.get('storeys') || {}; for (const b of BUILDINGS) if (b.edit && n[b.id] >= 1 && n[b.id] <= 5) b.n = n[b.id] | 0; }
+
+const R = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
+R.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.75 : 2)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .25, 3000); cam.rotation.order = 'YXZ'; scene.fog = new THREE.Fog('#c9dbe6', 420, 1500);
+const ctl = new OrbitControls(cam, R.domElement); Object.assign(ctl, { enableDamping: true, dampingFactor: .09, maxPolarAngle: 1.53, minDistance: 6, maxDistance: 620, zoomToCursor: true }); ctl.addEventListener('change', () => dirty = 2);
+const hemi = new THREE.HemisphereLight('#dcebf7', '#8c7a5c', 1.5), sun = new THREE.DirectionalLight('#fff3dc', 3); sun.castShadow = true; sun.shadow.mapSize.setScalar(touch ? 2048 : 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .12; scene.add(hemi, sun, sun.target);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(2200, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() } }, vertexShader: 'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 a,b;varying float h;void main(){gl_FragColor=vec4(mix(b,a,pow(clamp(h*1.6,0.,1.),.6)),1.);\n#include <colorspace_fragment>\n}' })); sky.frustumCulled = false; scene.add(sky);
+let M, siteG, treeG; const groups = {};
+const SKY = [{ a: '#4f8fc9', b: '#cfe2ec', s: '#fff2dd', i: 3.1, h: 2, p: [-120, 190, 95], e: 0, x: .92 }, { a: '#566a9c', b: '#f6b684', s: '#ffb066', i: 3, h: 1.05, p: [-215, 62, 60], e: .55, x: .95 }, { a: '#0a1128', b: '#26345a', s: '#9db6ea', i: .75, h: .5, p: [110, 170, 120], e: 1.5, x: 1.1 }];
+function setLight(k) { light = k; const s = SKY[k]; sky.material.uniforms.a.value.set(s.a); sky.material.uniforms.b.value.set(s.b); scene.fog.color.set(s.b); sun.color.set(s.s); sun.intensity = s.i; hemi.intensity = s.h; R.toneMappingExposure = s.x; M.win.emissiveIntensity = s.e; shadow(true); }
+let sc = null; function shadow(force) { // shadow window follows what is being looked at
+  const f = mode == 'walk' ? cam.position : ctl.target, d = mode == 'walk' ? 60 : Math.min(290, Math.max(55, cam.position.distanceTo(f) * .95)); if (!force && sc && sc.p.distanceTo(f) < sc.d * .18 && Math.abs(d - sc.d) < sc.d * .22) return;
+  sc = { p: f.clone(), d }; const p = SKY[light].p, o = sun.shadow.camera; sun.target.position.set(f.x, 0, f.z); sun.position.set(f.x + p[0] * 1.6, p[1] * 1.6, f.z + p[2] * 1.6); o.left = o.bottom = -d; o.right = o.top = d; o.near = 10; o.far = 800; o.updateProjectionMatrix(); sun.target.updateMatrixWorld(); R.shadowMap.needsUpdate = true; dirty = 3;
+}
+function put(b) { const o = groups[b.id]; if (o) { scene.remove(o); o.traverse(m => m.geometry?.dispose()); } const g = groups[b.id] = makeBuilding(b, M); scene.add(g); g.updateMatrixWorld(true); }
+
+/* labels */
+const L = []; function labels() { $('labels').textContent = ''; L.length = 0; for (const p of mode == 'map' ? LM.labels : [...BUILDINGS.filter(b => b.km), ...PLACES]) { const e = document.createElement('span'); e.textContent = p[lang]; if (p.c) { e.style.background = p.c; e.style.fontWeight = 600; } $('labels').append(e); L.push({ e, p, w: 0 }); } }
+const v = new THREE.Vector3(); const PRI = ['main', 'admin', 'gate', 'stadium', 'pond', 'ne', 'futsal', 's', 'se', 'lib', 'court'];
+function drawLabels() {
+  const W = innerWidth, H = innerHeight, used = []; if (!labelsOn) return;
+  const list = L.map(l => { v.set(l.p.x, mode == 'map' ? l.p.h : (l.p.top || l.p.h || 5) + 3, l.p.z); const d = v.distanceTo(cam.position); v.project(cam); return { l, d, x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, ok: v.z < 1 && (mode == 'map' || d < (mode == 'walk' ? 130 : cam.position.distanceTo(ctl.target) * 2 + 60) && d > 9), r: mode == 'map' ? L.indexOf(l) : PRI.indexOf(l.p.id) < 0 ? 99 : PRI.indexOf(l.p.id) } }).sort((a, b) => a.r - b.r);
+  for (const { l, x, y, ok } of list) { const w = l.w || (l.w = l.e.offsetWidth); const c = [x - w / 2, y - 12, x + w / 2, y + 12], show = ok && y > 74 && y < H - 60 && c[0] > 2 && c[2] < W - 2 && !used.some(u => c[0] < u[2] + 4 && c[2] > u[0] - 4 && c[1] < u[3] + 2 && c[3] > u[1] - 2); if (show) used.push(c); l.e.style.visibility = show ? 'visible' : 'hidden'; if (show) l.e.style.transform = `translate(${c[0].toFixed(1)}px,${c[1].toFixed(1)}px)`; }
+}
+
+/* interface */
+const bar = $('bar'), KEYS = ['over', 'gate', 'main', 'admin', 'garden', 'pitch', 'pond'];
+for (const k of ['map', 'walk', 'tour', ...KEYS, 'school', 'fpp', 'fkc']) { const b = document.createElement('button'); b.id = k == 'walk' || k == 'tour' ? k : 'v-' + k; b.dataset.k = k; b.dataset.m = ['school', 'fpp', 'fkc'].includes(k) ? 'map' : ''; b.hidden = !!b.dataset.m; if (b.id == k) b.setAttribute('aria-pressed', 'false'); bar.append(b); }
+const dirA = document.createElement('a'); dirA.dataset.k = 'dir'; dirA.dataset.m = 'map'; dirA.hidden = true; dirA.target = '_blank'; dirA.rel = 'noopener'; bar.append(dirA);
+function text() { const t = S[lang]; document.documentElement.lang = lang; for (const b of bar.children) b.textContent = t[b.dataset.k]; for (const k in t.b) { $(k).title = t.b[k]; $(k).setAttribute('aria-label', t.b[k]); } $('l-km').setAttribute('aria-pressed', lang == 'km'); $('l-en').setAttribute('aria-pressed', lang == 'en'); labels(); pops(); if (sel) info(sel); dirty = 3; }
+
+/* location map */
+let LM = null, trip = null; const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const mapFit = () => { const a = cam.aspect, k = a < 1 ? Math.min(2.1, 1 / a) : 1; return [V3(9 - 12 * k, 66 * k, 5 + 58 * k), V3(9, 0, 5)]; };
+const setHash = h => { try { history.replaceState(null, '', h); } catch { } };
+function openMap() { if (!LM) return; mode = 'map'; $('info').hidden = true; sel = null; fly = null; Object.assign(ctl, { minDistance: 5, maxDistance: 230, enabled: true }); const [p, t] = mapFit(); cam.position.copy(p); ctl.target.copy(t); ui(); setHash('#map'); }
+function closeMap(k = 'over') { mode = 'orbit'; trip = null; Object.assign(ctl, { minDistance: 6, maxDistance: 620 }); const [p, t] = fit(k); cam.position.copy(p); ctl.target.copy(t); ui(); shadow(true); setHash('#'); }
+function ui() { for (const b of bar.children) b.hidden = (b.dataset.m == 'map') != (mode == 'map'); bar.scrollLeft = 0; for (const i of ['sun', 'base']) $(i).hidden = mode == 'map'; $('credit').hidden = mode == 'map' ? false : !sat; $('credit').textContent = mode == 'map' ? '© OpenStreetMap contributors' : sat?.credit || ''; labels(); dirty = 3; }
+function drive(k) { trip = { r: LM.R[k], f: 0, k }; fly = null; ctl.enabled = false; }
+function driveStep(dt) { const t = trip; t.f = Math.min(1, t.f + dt / (calm ? .5 : t.r.len / 3.6)); LM.place(t.r, t.f); const [x, z] = LM.at(t.r, t.f), [a, b] = LM.at(t.r, Math.max(0, t.f - .07)), n = Math.hypot(x - a, z - b) || 1, dx = t.f < .01 ? LM.at(t.r, .05)[0] - x : (x - a) / n, dz = t.f < .01 ? LM.at(t.r, .05)[1] - z : (z - b) / n, l = Math.hypot(dx, dz) || 1, p = V3(x - dx / l * 6.5, 4.2, z - dz / l * 6.5), q = V3(x + dx / l * 2, .3, z + dz / l * 2), e = t.p ? 1 - Math.exp(-dt * 2.2) : 1; if (!t.p) { cam.position.copy(p); ctl.target.copy(q); t.p = 1; } cam.position.lerp(p, e); ctl.target.lerp(q, e); cam.lookAt(ctl.target); dirty = 2; if (t.f == 1) { t.w = (t.w || 0) + dt; if (t.w > 1.1) { ctl.enabled = true; closeMap('gate'); } } }
+
+/* base map and paper maps */
+let sat = null, satOff = store.get('sat-off') || [0, 0], satKind = 0, satRun = 0; const HOSTED = !/claude/.test(location.hostname + document.referrer) || window.__sat, far0 = -.6; let far = null, loc = null;
+const closePops = () => { $('bases').hidden = $('sheets').hidden = true; };
+for (const [b, p] of [['base', 'bases'], ['paper', 'sheets']]) { $(b).hidden = !HOSTED; $(b).onclick = () => { const h = $(p).hidden; closePops(); $(p).hidden = !h; }; }
+if (!HOSTED) $('base').style.display = $('paper').style.display = 'none';
+function pops() { const t = S[lang]; $('b-t').textContent = t.bt; $('b-d').textContent = t.bd; $('b-n').textContent = t.bn; $('key').placeholder = t.bk; $('key').setAttribute('aria-label', t.bk); $('keyok').textContent = t.bu; $('p-t').textContent = t.pt; $('b-o').textContent = ''; $('p-o').textContent = '';
+  t.bo.forEach((n, i) => { const l = document.createElement('label'), r = document.createElement('input'); r.type = 'radio'; r.name = 'bm'; r.id = 'bm' + i; r.checked = i == satKind; r.onchange = () => pick(i); const s = document.createElement('span'); s.textContent = n; l.append(r, s); $('b-o').append(l); });
+  for (const l of ['km', 'en']) t.po.forEach((n, i) => { const a = document.createElement('a'), x = document.createElement('i'); a.href = `maps/${['location', 'campus'][i]}-map-${l}.pdf`; a.target = '_blank'; a.textContent = n; x.textContent = l == 'km' ? 'ខ្មែរ' : 'English'; a.append(x); $('p-o').append(a); }); }
+function dropSat() { if (sat) { scene.remove(sat.group); freeSatellite(sat.group); sat = null; } if (far) far.visible = true; const e = siteG?.getObjectByName('edge'); if (e) e.visible = true; $('credit').hidden = true; dirty = 3; }
+async function pick(i, key) { satKind = i; const run = ++satRun; $('keybox').hidden = i != 2; if (i == 2 && !key) { key = store.get('gkey'); if (!key) { dropSat(); $('key').focus(); return; } } if (!i) { dropSat(); store.set('base', 0); return; } hint(S[lang].bl, 60000);
+  try { const n = await loadSatellite(i == 1 ? 'esri' : 'google', key, loc, R.capabilities.getMaxAnisotropy()); if (run != satRun) return freeSatellite(n.group); dropSat(); sat = n; sat.group.position.set(satOff[0], 0, satOff[1]); scene.add(sat.group); siteG.getObjectByName('edge').visible = false; far.position.y = -3; if (i == 2) store.set('gkey', key); store.set('base', i); $('hint').hidden = true; if (mode != 'map') { $('credit').textContent = sat.credit; $('credit').hidden = false; } dirty = 3; }
+  catch { if (run == satRun) { dropSat(); satKind = 0; pops(); $('keybox').hidden = i != 2; if (i == 2) store.set('gkey', null); hint(S[lang].bf); } } }
+$('keyok').onclick = () => { const k = $('key').value.trim(); if (k) pick(2, k); };
+$('drone').onchange = e => { for (const i of [0, 1]) siteG.getObjectByName('orthophoto_ground_' + i).visible = e.target.checked; dirty = 3; };
+for (const [i, x, z] of [['n-l', -1, 0], ['n-r', 1, 0], ['n-u', 0, -1], ['n-d', 0, 1]]) $(i).onclick = () => { satOff = [satOff[0] + x, satOff[1] + z]; store.set('sat-off', satOff); if (sat) sat.group.position.set(satOff[0], 0, satOff[1]); dirty = 3; };
+let ht; function hint(s, ms = 4500) { const h = $('hint'); h.textContent = s; h.hidden = false; h.style.opacity = 1; clearTimeout(ht); ht = setTimeout(() => { h.style.opacity = 0; ht = setTimeout(() => h.hidden = true, 500); }, ms); }
+function info(b) { sel = b; const t = S[lang]; $('info').hidden = false; $('i-n').textContent = b[lang]; const [e, n] = toUTM(b.x, b.z), rows = b.w ? [[t.size, `${b.w.toFixed(1)} × ${b.d.toFixed(1)} m`], [t.h, `≈ ${(b.top || 0).toFixed(1)} m`]] : []; rows.push([t.utm, `${e.toFixed(0)} E, ${n.toFixed(0)} N`]); $('i-d').textContent = ''; for (const [a, c] of rows) { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = c; $('i-d').append(x, y); } $('stor').hidden = !b.edit; $('stor').style.display = b.edit ? '' : 'none'; $('i-s').textContent = t.st; $('s-n').textContent = b.n; }
+function storey(d) { const n = Math.min(5, Math.max(1, sel.n + d)); if (n == sel.n) return; sel.n = n; put(sel); const s = {}; for (const b of BUILDINGS) if (b.edit) s[b.id] = b.n; store.set('storeys', s); info(sel); shadow(true); }
+$('s-').onclick = () => storey(-1); $('s+').onclick = () => storey(1); $('i-x').onclick = () => { $('info').hidden = true; sel = null; };
+for (const l of ['km', 'en']) $('l-' + l).onclick = () => { lang = l; store.set('lang', l); text(); };
+$('fold').onclick = () => { const h = $('tools').hidden = !$('tools').hidden; $('fold').setAttribute('aria-expanded', !h); $('foldp').setAttribute('d', h ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'); };
+$('lab').onclick = () => { labelsOn = !labelsOn; $('lab').setAttribute('aria-pressed', labelsOn); $('labels').hidden = !labelsOn; dirty = 2; };
+$('sun').onclick = () => setLight((light + 1) % 3);
+$('full').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { } };
+const zoom = f => { stop(); if (trip) return; const o = cam.position.clone().sub(ctl.target).multiplyScalar(f); go(ctl.target.clone().add(o), ctl.target.clone(), .35); };
+$('zin').onclick = () => zoom(.7); $('zout').onclick = () => zoom(1.4);
+$('north').onclick = () => { stop(); if (trip) return; const o = cam.position.clone().sub(ctl.target), r = Math.hypot(o.x, o.z) || 1, a = mode == 'map' ? 0 : GEO.rot * Math.PI / 180; go(new THREE.Vector3(ctl.target.x + Math.sin(a) * r, cam.position.y, ctl.target.z + Math.cos(a) * r), ctl.target.clone(), .7); };
+function go(p, t, s = 1.6) { if (mode == 'walk') leave(); const a = cam.position.clone(), b = ctl.target.clone(); fly = { a, b, p, t, k: 0, s: calm ? .001 : s }; }
+const fit = k => { const [p, t] = VIEWS[k].map(q => new THREE.Vector3(...q)); if (k == 'over' && cam.aspect < 1) p.sub(t).multiplyScalar(1.45).add(t); return [p, t]; };
+function stop() { tour = null; $('tour').setAttribute('aria-pressed', 'false'); }
+bar.onclick = e => { const k = e.target.dataset.k; if (!k || k == 'dir') return; closePops(); if (k == 'map') { stop(); if (mode == 'walk') leave(); openMap(); } else if (k == 'school') closeMap(); else if (k == 'fpp' || k == 'fkc') drive(k.slice(1)); else if (k == 'walk') { stop(); mode == 'walk' ? (leave(), go(...fit('over'))) : enter(); } else if (k == 'tour') { if (tour) stop(); else { tour = { i: 1, w: 0 }; $('tour').setAttribute('aria-pressed', 'true'); go(...fit('gate'), 2.6); } } else { stop(); go(...fit(k)); } };
+
+/* walking */
+const keys = {}, joy = { x: 0, y: 0 }; let yaw = 0, pitch = 0, drag = null;
+function enter() { fly = null; mode = 'walk'; ctl.enabled = false; cam.position.set(-211, 1.65, -13); yaw = -Math.PI / 2; pitch = .04; $('walk').setAttribute('aria-pressed', 'true'); $('stick').hidden = !touch; hint(S[lang].walkhint, 6000); shadow(true); }
+function leave() { mode = 'orbit'; ctl.enabled = true; const d = new THREE.Vector3(); cam.getWorldDirection(d); ctl.target.copy(cam.position).addScaledVector(d, 12); ctl.target.y = Math.max(.5, ctl.target.y); $('walk').setAttribute('aria-pressed', 'false'); $('stick').hidden = true; }
+const blocked = (x, z) => x < EXT.x0 + 2 || x > EXT.x0 + EXT.w - 2 || z < EXT.z0 + 2 || z > EXT.z0 + EXT.h - 2 || x > 203 && x < 268 && z > -100 && z < 64 || BUILDINGS.some(b => { if (b.type == 'gate' || b.open) return false; const t = b.rot * Math.PI / 180, dx = x - b.x, dz = z - b.z, u = dx * Math.cos(t) + dz * Math.sin(t), w = (-dx * Math.sin(t) + dz * Math.cos(t)) * b.front; return Math.abs(u) < b.w / 2 - .4 && w > -b.d / 2 + .5 && w < b.d / 2 - (b.type == 'block' ? 3.1 : .2); });
+addEventListener('keydown', e => { keys[e.code] = 1; if (mode == 'walk' && /Arrow|Space/.test(e.code)) e.preventDefault(); if (e.code == 'Escape' && mode == 'walk') { leave(); go(...fit('over')); } }); addEventListener('keyup', e => keys[e.code] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+const el = R.domElement; let dn = null; const ray = new THREE.Raycaster();
+el.addEventListener('pointerdown', e => { dn = [e.clientX, e.clientY]; if (tour) stop(); closePops(); if (trip) { trip = null; ctl.enabled = true; } if (mode != 'walk') fly = null; else { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); } });
+el.addEventListener('pointermove', e => { if (mode == 'walk' && drag?.id == e.pointerId) { yaw += (e.clientX - drag.x) * .0042; pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - drag.y) * .0036)); drag.x = e.clientX; drag.y = e.clientY; dirty = 2; } });
+el.addEventListener('pointerup', e => { drag = null; if (!dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 6 || mode == 'map') return; ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); const h = ray.intersectObjects(Object.values(groups), true)[0], b = h && BUILDINGS.find(b => b.id == h.object.parent.name); if (b?.km) info(b); else { $('info').hidden = true; sel = null; } });
+el.addEventListener('wheel', () => { stop(); fly = null; }, { passive: true });
+{ const s = $('stick'), k = s.firstElementChild, mv = e => { const r = s.getBoundingClientRect(); let x = (e.clientX - r.left - 52) / 40, y = (e.clientY - r.top - 52) / 40; const l = Math.hypot(x, y); if (l > 1) x /= l, y /= l; joy.x = x; joy.y = y; k.style.transform = `translate(${x * 32}px,${y * 32}px)`; }, up = () => { joy.x = joy.y = 0; k.style.transform = ''; }; s.onpointerdown = e => { s.setPointerCapture(e.pointerId); mv(e); }; s.onpointermove = e => { if (s.hasPointerCapture(e.pointerId)) mv(e); }; s.onpointerup = s.onpointercancel = up; }
+
+/* GLB export: instanced trees are baked so any 3D program can read them */
+async function glb() {
+  const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js'), out = new THREE.Scene(); out.name = 'Hun Sen Kampong Tralach High School'; out.userData = { crs: 'EPSG:32648', origin_E: GEO.E, origin_N: GEO.N, x_axis_deg_south_of_east: GEO.rot, units: 'metre' };
+  for (const g of Object.values(groups)) out.add(g.clone()); out.add(siteG.clone()); const T = new THREE.Group(); T.name = 'trees'; out.add(T); const lm = M.leaf.clone(), fm = M.frond.clone(); lm.vertexColors = fm.vertexColors = true;
+  for (const I of treeG.children) { const g = I.geometry, n = g.attributes.position.count, N = I.count, P = new Float32Array(n * N * 3), Q = new Int8Array(n * N * 3), U = new Float32Array(n * N * 2), C = I.instanceColor && new Uint8Array(n * N * 4), X = new Uint32Array(g.index.count * N), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), a = new THREE.Vector3();
+    for (let i = 0; i < N; i++) { I.getMatrixAt(i, m); nm.getNormalMatrix(m); for (let j = 0; j < n; j++) { const k = (i * n + j) * 3; a.fromBufferAttribute(g.attributes.position, j).applyMatrix4(m).toArray(P, k); a.fromBufferAttribute(g.attributes.normal, j).applyMatrix3(nm).normalize(); Q[k] = a.x * 127; Q[k + 1] = a.y * 127; Q[k + 2] = a.z * 127; U[(i * n + j) * 2] = g.attributes.uv.getX(j); U[(i * n + j) * 2 + 1] = g.attributes.uv.getY(j); if (C) { for (let q = 0; q < 3; q++) C[(i * n + j) * 4 + q] = Math.min(255, I.instanceColor.array[i * 3 + q] * 255); C[(i * n + j) * 4 + 3] = 255; } } for (let j = 0; j < g.index.count; j++) X[i * g.index.count + j] = g.index.getX(j) + i * n; }
+    const b = new THREE.BufferGeometry(), fq = new Float32Array(Q.length); for (let i = 0; i < Q.length; i += 3) { const l = Math.hypot(Q[i], Q[i + 1], Q[i + 2]) || 1; fq[i] = Q[i] / l; fq[i + 1] = Q[i + 1] / l; fq[i + 2] = Q[i + 2] / l; } b.setAttribute('position', new THREE.BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.BufferAttribute(fq, 3)); b.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) b.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); b.setIndex(new THREE.BufferAttribute(X, 1)); const o = new THREE.Mesh(b, C ? (I.material == M.leaf ? lm : fm) : M.bark); o.name = I.name; T.add(o); }
+  out.traverse(o => { if (/^orthophoto/.test(o.name)) o.material = M.ground; }); const e = M.win.emissiveIntensity, em = M.win.emissiveMap; M.win.emissiveIntensity = 1; M.win.emissiveMap = null; M.win.emissive.set('#000'); try { return await new GLTFExporter().parseAsync(out, { binary: true, maxTextureSize: 4096 }); } finally { M.win.emissiveIntensity = e; M.win.emissiveMap = em; M.win.emissive.set('#fff'); }
+}
+window.claude?.use?.('downloads').then(d => { if (!d) return; $('dl').hidden = false; $('dl').onclick = async () => { hint(S[lang].saving, 60000); await new Promise(r => setTimeout(r, 60)); try { await d.save({ filename: 'KTL_High_School_3D.glb', data: new Blob([await glb()], { type: 'model/gltf-binary' }) }); hint(S[lang].saved); } catch { hint(S[lang].fail); } }; });
+
+text();
+/* loop */
+const size = () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight, false); dirty = 3; }; addEventListener('resize', size);
+const clk = new THREE.Clock(), dir = new THREE.Vector3();
+function step(dt) {
+  if (mode == 'map' && trip) driveStep(dt);
+  else if (fly) { fly.k = Math.min(1, fly.k + dt / fly.s); const e = fly.k < .5 ? 4 * fly.k ** 3 : 1 - (-2 * fly.k + 2) ** 3 / 2; cam.position.lerpVectors(fly.a, fly.p, e); ctl.target.lerpVectors(fly.b, fly.t, e); const D = fly.a.distanceTo(fly.p); if (D > 60 && mode != 'map') cam.position.y += Math.sin(e * Math.PI) * Math.min(26, D * .1); dirty = 2; if (fly.k == 1) { fly = null; if (mode != 'map') shadow(); } }
+  else if (tour) { tour.w += dt; const a = dt * .05, o = cam.position.clone().sub(ctl.target).applyAxisAngle(THREE.Object3D.DEFAULT_UP, a); cam.position.copy(ctl.target).add(o); dirty = 2; if (tour.w > 5) { tour.w = 0; tour.i = (tour.i + 1) % KEYS.length; go(...fit(KEYS[tour.i]), 3.4); } }
+  if (mode == 'walk') {
+    const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y, r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x, tn = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0); if (tn) yaw += tn * dt * 1.5, dirty = 2;
+    if (Math.abs(f) + Math.abs(r) > .05) { const s = (keys.ShiftLeft ? 12 : 5) * dt, x = cam.position.x + (-Math.sin(yaw) * f + Math.cos(yaw) * r) * s, z = cam.position.z + (-Math.cos(yaw) * f - Math.sin(yaw) * r) * s; if (!blocked(x, cam.position.z)) cam.position.x = x; if (!blocked(cam.position.x, z)) cam.position.z = z; dirty = 2; }
+    cam.rotation.set(pitch, yaw, 0);
+  } else if (trip) ; else if (fly) cam.lookAt(ctl.target); else { ctl.update(); ctl.target.y = Math.max(0, ctl.target.y); if (cam.position.y < 1) cam.position.y = 1; }
+  if (dirty > 0) { dirty--; if (mode == 'map') { R.toneMapping = THREE.NoToneMapping; R.render(LM.scene, cam); R.toneMapping = THREE.ACESFilmicToneMapping; } else { shadow(); R.toneMappingExposure = SKY[light].x; sky.position.copy(cam.position); R.render(scene, cam); } drawLabels(); cam.getWorldDirection(dir); const a = mode == 'map' ? 0 : GEO.rot * Math.PI / 180, hd = Math.atan2(dir.x, -dir.z); $('needle').style.transform = `rotate(${-(hd + a) * 180 / Math.PI}deg)`; }
+}
+size();
+try {
+  const [m, data, lo] = await Promise.all([makeMaterials('./'), fetch('./scene-data.json').then(r => r.json()), fetch('./location-data.json').then(r => r.json())]); M = m; loc = lo; dirA.href = `https://www.google.com/maps/dir/?api=1&destination=${lo.gate.join(',')}`; await new Promise(r => setTimeout(r, 0));
+  siteG = makeGrounds(M, data); scene.add(siteG); for (const b of BUILDINGS) put(b); treeG = makeTrees(M, data, touch ? .75 : 1); scene.add(treeG);
+  far = new THREE.Mesh(new THREE.RingGeometry(1, 2100, 64), M.around); far.rotation.x = -Math.PI / 2; far.position.set(18, far0, 0); far.renderOrder = -10; scene.add(far);
+  const [p, t] = fit('over'); cam.position.copy(p); ctl.target.copy(t); setLight(0); $('load').remove(); makeLocation(lo, M, R.capabilities.getMaxAnisotropy(), './').then(m => { LM = m; window.__lm = 1; if (location.hash == '#map') openMap(); }); const sb = HOSTED && store.get('base'); if (sb) { satKind = sb; pops(); pick(sb); }
+  window.__t = { openMap, closeMap, drive, pick, step, cam, ctl, glb, setLight, VIEWS, enter, R, scene, set(p, t) { fly = null; cam.position.set(...p); ctl.target.set(...t); cam.lookAt(ctl.target); dirty = 3; shadow(true); }, look(x, z, y, q) { cam.position.set(x, 1.65, z); yaw = y; pitch = q; dirty = 3; } };
+  if (!touch) sharpGround(siteG, M, R.capabilities.getMaxAnisotropy(), './').then(() => { dirty = 3; window.__hi = 1; }).catch(() => {});
+  if (!window.__manual) R.setAnimationLoop(() => step(Math.min(.1, clk.getDelta())));
+} catch (e) { console.error(e); $('load').firstElementChild.textContent = 'មិនអាចបើកគំរូ 3D បានទេ សូមផ្ទុកទំព័រឡើងវិញ។ / The 3D model could not load. Please reload the page.'; }
+</script></body></html>
