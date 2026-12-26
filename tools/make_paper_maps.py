@@ -91,9 +91,9 @@ def location(l):
     na=f'<g transform="translate(12 8)"><path d="M0 0L4 14L0 11L-4 14Z" fill="#1c2833"/>'+tx(0,20,t['N'],5,anchor='middle',halo=1,font_weight=600)+'</g>'
     sb=f'<g transform="translate(86 {MH-13})"><rect x="-5" y="-7" width="93" height="18" fill="#fffdf7" fill-opacity=".9"/>'+''.join(f'<rect x="{j*20}" width="20" height="1.8" fill="{"#1c2833" if j%2==0 else "#fff"}" stroke="#1c2833" stroke-width=".25"/>' for j in range(4))+''.join(tx(j*20,-1.2,K(j*5)+(' '+t['kmu'] if j==4 else ''),3,anchor='middle') for j in range(5))+tx(40,7,t['scale'],3.3,anchor='middle')+'</g>'
     # route strip
-    TOT=dp+dk;SX=lambda km:20+km/TOT*232
+    TOT=dp+dk;SX=lambda km:23+(TOT-km)/TOT*232
     st=f'<g transform="translate(0 0)"><path d="M{SX(0)} 11H{SX(dp)}" stroke="{C["rp"]}" stroke-width="2"/><path d="M{SX(dp)} 11H{SX(TOT)}" stroke="{C["rk"]}" stroke-width="2"/>'
-    for km,n,big in[(0,t['pp'],1),(TOT,t['kc'],1)]+[(KP[k],a if l=='km' else b,0) for k,q,a,b in PLACES if k!='prk']: st+=f'<circle cx="{SX(km):.1f}" cy="11" r="{1.9 if big else 1.2}" fill="#fff" stroke="#1c2833" stroke-width=".6"/>'+tx(SX(km)+(0 if big or km>42 else 1.5),17.5,n,4 if big else 3.2,anchor='middle' if big or km>42 else 'end',font_weight=600 if big else 400)+(tx(SX(km),7.4,K(round(km)),3,anchor='middle',fill='#5a6772') if not big else '')
+    for km,n,big in[(0,t['pp'],1),(TOT,t['kc'],1)]+[(KP[k],a if l=='km' else b,0) for k,q,a,b in PLACES if k!='prk']: st+=f'<circle cx="{SX(km):.1f}" cy="11" r="{1.9 if big else 1.2}" fill="#fff" stroke="#1c2833" stroke-width=".6"/>'+tx(SX(km)+(0 if big or km>42 else -1.5),17.5,n,4 if big else 3.2,anchor='middle' if big or km>42 else 'start',font_weight=600 if big else 400)+(tx(SX(km),7.4,K(round(km)),3,anchor='middle',fill='#5a6772') if not big else '')
     st+=pin(SX(dp),11,.95)+tx(SX(dp),17.5,t['sch'],4,anchor='middle',fill='#a8241c',font_weight=600)
     for a,b,d,s_,c in((0,dp,dp,math.dist(PPu,S)/1e3,C['rp']),(dp,TOT,dk,math.dist(KCu,S)/1e3,C['rk'])): x=SX(a+(b-a)*(.36 if a==0 else .5));st+=tx(x,7.6,f'{K(d)} {t["kmu"]} {t["by"]}',4.6,anchor='middle',fill=c,font_weight=600)+tx(x,22.6,f'({t["st"]} {K(round(s_))} {t["kmu"]})',3,anchor='middle',fill='#5a6772')
     st+='</g>'
