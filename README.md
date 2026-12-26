@@ -28,7 +28,7 @@
 - Fonts: Moul and Kantumruy Pro (SIL Open Font License).
 
 ## Still to be checked by the school
-Building names, number of storeys, sign text and the emblem are estimates. Tree heights are estimated from crown size.
+Checked against school photos: Building E, the office, old office, gate, front fence, flagpole, statues, toilets, water towers, parking and rest pavilion. Still estimates: the names of the other buildings, the number of storeys of the east and south-west blocks, the emblem, the position of the reading-girl statue, and tree heights.
 
 ## Files
 - `school.js` buildings, grounds and trees
